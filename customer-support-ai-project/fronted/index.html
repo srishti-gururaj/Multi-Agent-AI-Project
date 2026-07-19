@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechMart AI Support</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-900 h-screen flex text-slate-100">
+
+    <div class="w-80 bg-slate-950 p-6 flex flex-col justify-between border-r border-slate-800">
+        <div>
+            <div class="flex items-center gap-3 mb-8">
+                <div class="bg-blue-600 p-2 rounded-lg font-bold text-xl text-white">TM</div>
+                <h1 class="text-xl font-bold tracking-tight">TechMart Portal</h1>
+            </div>
+            <button class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg transition mb-6 flex items-center justify-center gap-2">
+                <span>+</span> New Chat
+            </button>
+            <div class="space-y-2">
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Recent Chats</p>
+                <div class="p-3 bg-slate-900 rounded-lg text-sm font-medium text-slate-300 border border-slate-800 cursor-pointer">
+                    💬 Camera Return Inquiry
+                </div>
+            </div>
+        </div>
+        <div class="text-xs text-slate-500 border-t border-slate-800 pt-4">
+            Logged in as: <span class="text-slate-300 font-medium">customer@techmart.com</span>
+        </div>
+    </div>
+
+    <div class="flex-1 flex flex-col justify-between bg-slate-900">
+        <div class="bg-slate-950/50 backdrop-blur p-4 border-b border-slate-850 flex justify-between items-center">
+            <div>
+                <h2 class="font-semibold text-lg">AI Support Core</h2>
+                <p class="text-xs text-emerald-400 flex items-center gap-1.5">
+                    <span class="h-2 w-2 rounded-full bg-emerald-400 inline-block animate-pulse"></span> Agent Engine Online
+                </p>
+            </div>
+            <div id="dept-badge" class="hidden text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                Processing...
+            </div>
+        </div>
+
+        <div id="chat-window" class="flex-1 p-6 overflow-y-auto space-y-4 flex flex-col">
+            <div class="bg-slate-800 text-slate-200 p-4 rounded-2xl rounded-tl-none max-w-2xl shadow-md border border-slate-700 self-start">
+                Hello! Welcome to TechMart Support. I can help answer policy questions or automatically route you to the right department. What's on your mind today?
+            </div>
+        </div>
+
+        <div class="p-4 bg-slate-950/40 border-t border-slate-850">
+            <div class="max-w-4xl mx-auto flex gap-3">
+                <input type="text" id="user-input" placeholder="Ask about refunds, technical support, order status..." 
+                    class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition text-sm">
+                <button onclick="sendMessage()" class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-6 py-3 rounded-xl transition text-sm flex items-center gap-2 shadow-lg shadow-blue-600/10">
+                    Send
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function sendMessage() {
+            const inputField = document.getElementById('user-input');
+            const chatWindow = document.getElementById('chat-window');
+            const deptBadge = document.getElementById('dept-badge');
+            const messageText = inputField.value.trim();
+            
+            if (!messageText) return;
+
+            // 1. Clear input field immediately
+            inputField.value = '';
+
+            // 2. Add User Message Bubble to the Screen
+            const userBubble = document.createElement('div');
+            userBubble.className = "bg-blue-600 text-white p-4 rounded-2xl rounded-tr-none max-w-2xl shadow-md self-end mt-2 text-sm";
+            userBubble.innerText = messageText;
+            chatWindow.appendChild(userBubble);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+
+            // 3. Add a temporary "AI is thinking..." bubble
+            const thinkingBubble = document.createElement('div');
+            thinkingBubble.className = "bg-slate-800 text-slate-400 p-4 rounded-2xl rounded-tl-none max-w-xs shadow-md border border-slate-700 self-start mt-2 text-sm animate-pulse";
+            thinkingBubble.innerText = "Typing response...";
+            chatWindow.appendChild(thinkingBubble);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+
+            try {
+                // 4. Send request over the network to Port 8001
+                const response = await fetch('http://127.0.0.1:8001/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: messageText })
+                });
+
+                const data = await response.json();
+
+                // 5. Remove the thinking indicator
+                chatWindow.removeChild(thinkingBubble);
+
+                // 6. Display the actual AI Response Bubble
+                const aiBubble = document.createElement('div');
+                aiBubble.className = "bg-slate-800 text-slate-200 p-4 rounded-2xl rounded-tl-none max-w-2xl shadow-md border border-slate-700 self-start mt-2 text-sm whitespace-pre-wrap";
+                aiBubble.innerText = data.response;
+                chatWindow.appendChild(aiBubble);
+
+                // 7. Update the routed department banner at the top
+                deptBadge.innerText = `Routed to: ${data.routed_department}`;
+                deptBadge.classList.remove('hidden');
+
+                // Auto Scroll down
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+
+            } catch (error) {
+                if (chatWindow.contains(thinkingBubble)) {
+                    chatWindow.removeChild(thinkingBubble);
+                }
+                const errorBubble = document.createElement('div');
+                errorBubble.className = "bg-red-900/30 text-red-400 p-4 rounded-2xl max-w-2xl self-start mt-2 text-sm border border-red-500/20";
+                errorBubble.innerText = "Could not connect to the AI engine on Port 8001. Make sure your Python backend is running!";
+                chatWindow.appendChild(errorBubble);
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+            }
+        }
+
+        // Allow pressing Enter key to send messages
+        document.getElementById('user-input').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') sendMessage();
+        });
+    </script>
+</body>
+</html>
